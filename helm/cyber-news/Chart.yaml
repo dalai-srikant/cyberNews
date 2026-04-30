@@ -1,0 +1,15 @@
+apiVersion: v2
+name: cyber-news
+description: CyberNews - 3-tier cybersecurity news application
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - cybersecurity
+  - news
+  - react
+  - nodejs
+  - postgresql
+maintainers:
+  - name: CyberNews Team
+    email: ops@cybernews.example.com

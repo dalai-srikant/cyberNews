@@ -1,0 +1,53 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cyber-news
+  namespace: argocd
+  labels:
+    app: cyber-news
+    environment: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+
+  # Source: points to the Helm chart in your Git repo
+  source:
+    repoURL: https://github.com/YOUR_GITHUB_USERNAME/cyber-news.git
+    targetRevision: main
+    path: helm/cyber-news
+
+    helm:
+      valueFiles:
+        - values.yaml
+      # Optional: override specific values
+      parameters: []
+
+  # Destination: your Minikube cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cyber-news
+
+  # Sync policy: auto-sync when values.yaml changes
+  syncPolicy:
+    automated:
+      prune: true        # Remove resources deleted from Git
+      selfHeal: true     # Re-sync if cluster state drifts from Git
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  # Health checks
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

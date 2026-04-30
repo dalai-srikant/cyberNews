@@ -1,0 +1,121 @@
+# CyberNews Helm Values
+# Image tags are automatically updated by GitHub Actions CI/CD pipeline
+
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  storageClass: ""
+
+# ============================================================
+# Frontend
+# ============================================================
+frontend:
+  enabled: true
+  image:
+    repository: DOCKERHUB_USERNAME/cyber-news-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+# ============================================================
+# Backend
+# ============================================================
+backend:
+  enabled: true
+  image:
+    repository: DOCKERHUB_USERNAME/cyber-news-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  service:
+    type: ClusterIP
+    port: 4000
+  env:
+    PORT: "4000"
+    NODE_ENV: production
+    DB_HOST: "cyber-news-database"
+    DB_PORT: "5432"
+    DB_NAME: cybernews
+    DB_USER: postgres
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+# ============================================================
+# Database
+# ============================================================
+database:
+  enabled: true
+  image:
+    repository: DOCKERHUB_USERNAME/cyber-news-database
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 5432
+  env:
+    POSTGRES_DB: cybernews
+    POSTGRES_USER: postgres
+  persistence:
+    enabled: true
+    size: 5Gi
+    accessMode: ReadWriteOnce
+    storageClass: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ============================================================
+# Secrets
+# ============================================================
+secrets:
+  dbPassword: "postgres"
+
+# ============================================================
+# Ingress
+# ============================================================
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: cyber-news.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+        - path: /api
+          pathType: Prefix
+          service: backend
+  tls: []
+
+# ============================================================
+# Common
+# ============================================================
+nameOverride: ""
+fullnameOverride: ""
